@@ -130,7 +130,8 @@
   <div id="status"></div>
   <div id="imagePreview" class="image-preview"></div>
   <form id="form">
-    <button type="button" class="icon" id="attachBtn" title="Прикрепить ссылку на фото">📎</button>
+    <button type="button" class="icon" id="attachBtn" title="Прикрепить файл">📎</button>
+    <input type="file" id="fileInput" accept="image/*,video/*,.pdf,.doc,.docx" style="display:none" />
     <textarea id="text" placeholder="Напишите комментарий…" rows="1"></textarea>
     <button type="submit" id="sendBtn">Отправить</button>
   </form>
@@ -144,6 +145,7 @@
       const textEl = document.getElementById('text');
       const sendBtn = document.getElementById('sendBtn');
       const attachBtn = document.getElementById('attachBtn');
+      const fileInput = document.getElementById('fileInput');
       const statusEl = document.getElementById('status');
       const previewEl = document.getElementById('imagePreview');
 
@@ -174,6 +176,13 @@
         }[c]));
       }
 
+      function linkify(s) {
+        const escaped = escapeHtml(s);
+        return escaped.replace(/(https?:\/\/[^\s<]+)/gi, (url) => {
+          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+        });
+      }
+
       function authorName(c) {
         if (c.username) return c.username;
         return 'Пользователь ' + c.user_id;
@@ -193,7 +202,7 @@
         }
         listEl.innerHTML = comments.map((c) => {
           const meta = `${escapeHtml(authorName(c))} · ${escapeHtml(formatDate(c.created_at))}`;
-          const text = c.content ? `<div class="content">${escapeHtml(c.content)}</div>` : '';
+          const text = c.content ? `<div class="content">${linkify(c.content)}</div>` : '';
           const img = c.image_url
             ? `<img class="attachment" src="${escapeHtml(c.image_url)}" alt="" />`
             : '';
@@ -284,13 +293,39 @@
         });
 
         attachBtn.addEventListener('click', () => {
-          const url = prompt('Вставьте URL картинки:');
-          if (url && /^https?:\/\//i.test(url.trim())) {
-            imageUrl = url.trim();
-            previewEl.innerHTML = 'Прикреплено фото: <a href="' + escapeHtml(imageUrl) + '" target="_blank">' + escapeHtml(imageUrl) + '</a>';
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', async () => {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          attachBtn.disabled = true;
+          sendBtn.disabled = true;
+          setStatus('Загрузка файла…');
+          try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const resp = await fetch(BACKEND_URL + '/api/upload', {
+              method: 'POST',
+              headers: { 'ngrok-skip-browser-warning': 'true' },
+              body: fd,
+            });
+            if (!resp.ok) {
+              const errText = await resp.text();
+              throw new Error('HTTP ' + resp.status + ' ' + errText);
+            }
+            const data = await resp.json();
+            if (!data || !data.url) throw new Error('Не получен URL файла');
+            imageUrl = data.url;
+            previewEl.innerHTML = 'Прикреплён файл: <a href="' + escapeHtml(imageUrl) + '" target="_blank">' + escapeHtml(file.name) + '</a>';
             previewEl.classList.add('visible');
-          } else if (url) {
-            alert('URL должен начинаться с http:// или https://');
+            setStatus('');
+          } catch (err) {
+            setStatus('Ошибка загрузки: ' + err.message);
+          } finally {
+            fileInput.value = '';
+            attachBtn.disabled = false;
+            sendBtn.disabled = false;
           }
         });
 
