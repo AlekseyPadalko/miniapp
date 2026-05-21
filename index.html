@@ -200,18 +200,25 @@
           listEl.innerHTML = '<div class="empty">Комментариев пока нет. Будьте первым!</div>';
           return;
         }
-        listEl.innerHTML = comments.map((c) => {
+        listEl.innerHTML = comments.map((c, index) => {
           const meta = `${escapeHtml(authorName(c))} · ${escapeHtml(formatDate(c.created_at))}`;
           let body = '';
           if (c.type === 'image' && c.image_url) {
             const safeUrl = escapeHtml(c.image_url);
-            const fallback = `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Открыть файл</a>`;
-            body = `<img class="attachment" src="${safeUrl}" alt="Изображение" crossorigin="anonymous" onerror="this.outerHTML='${fallback.replace(/'/g, "&#39;")}'" />`;
+            body = `<img id="img_${index}" class="attachment" src="${safeUrl}" alt="Изображение" crossorigin="anonymous" data-url="${safeUrl}" />`;
           } else if (c.content) {
             body = `<div class="content">${linkify(c.content)}</div>`;
           }
           return `<div class="comment"><div class="meta">${meta}</div>${body}</div>`;
         }).join('');
+
+        listEl.querySelectorAll('img.attachment').forEach((img) => {
+          img.addEventListener('error', () => {
+            const url = img.getAttribute('data-url') || img.src;
+            img.outerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer">Открыть файл</a>`;
+          });
+        });
+
         listEl.scrollTop = listEl.scrollHeight;
       }
 
