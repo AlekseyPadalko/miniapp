@@ -205,7 +205,11 @@
       async function loadComments(postKey) {
         setStatus('Загружаем…');
         try {
-          const resp = await fetch(BACKEND_URL + '/api/comments?post_key=' + encodeURIComponent(postKey));
+          const resp = await fetch(BACKEND_URL + '/api/comments?post_key=' + encodeURIComponent(postKey), {
+            headers: {
+              'ngrok-skip-browser-warning': 'true',
+            },
+          });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const data = await resp.json();
           renderList(data.comments || []);
@@ -228,6 +232,7 @@
             headers: {
               'Content-Type': 'application/json',
               'X-Init-Data': initData,
+              'ngrok-skip-browser-warning': 'true',
             },
             body: JSON.stringify({
               post_key: postKey,
