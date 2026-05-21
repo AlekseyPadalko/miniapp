@@ -203,10 +203,16 @@
         listEl.innerHTML = comments.map((c) => {
           const meta = `${escapeHtml(authorName(c))} · ${escapeHtml(formatDate(c.created_at))}`;
           const text = c.content ? `<div class="content">${linkify(c.content)}</div>` : '';
-          const img = c.image_url
-            ? `<img class="attachment" src="${escapeHtml(c.image_url)}" alt="" />`
-            : '';
-          return `<div class="comment"><div class="meta">${meta}</div>${text}${img}</div>`;
+          let attachment = '';
+          if (c.type === 'image' && c.image_url) {
+            const safeUrl = escapeHtml(c.image_url);
+            const fallback = `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Открыть файл</a>`;
+            attachment = `<img class="attachment" src="${safeUrl}" alt="Изображение" onerror="this.outerHTML='${fallback.replace(/'/g, "&#39;")}'" />`;
+          } else if (c.image_url) {
+            const safeUrl = escapeHtml(c.image_url);
+            attachment = `<div class="content"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a></div>`;
+          }
+          return `<div class="comment"><div class="meta">${meta}</div>${text}${attachment}</div>`;
         }).join('');
         listEl.scrollTop = listEl.scrollHeight;
       }
