@@ -461,13 +461,29 @@
 
       function init() {
         const { initData, startParam } = getInitState();
-        const postKey = startParam || new URLSearchParams(location.search).get('post_key') || '';
+        const adminMode = startParam === 'admin';
+        const postKey = adminMode
+          ? ''
+          : (startParam || new URLSearchParams(location.search).get('post_key') || '');
 
         tabComments.addEventListener('click', () => activatePane('paneComments'));
         tabAdmin.addEventListener('click', () => {
           activatePane('paneAdmin');
           if (initData) loadAdminSpam(initData);
         });
+
+        if (adminMode) {
+          tabAdmin.classList.remove('hidden');
+          tabComments.classList.add('hidden');
+          activatePane('paneAdmin');
+          if (initData) {
+            loadAdminSpam(initData);
+          } else {
+            setAdminStatus('Mini App открыт без initData — модерация недоступна');
+          }
+          formEl.style.display = 'none';
+          return;
+        }
 
         if (initData) probeAdminAccess(initData);
 
